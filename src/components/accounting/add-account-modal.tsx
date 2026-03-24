@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -28,38 +28,77 @@ const initialState: FormState = {
   normal_balance: 'Debit',
 }
 
-export function AddAccountModal() {
-  const [isOpen, setIsOpen] = useState(false)
+export function AddAccountModal({ accountToEdit, onClose }: { accountToEdit?: Account; onClose?: () => void }) {
+  const [isOpen, setIsOpen] = useState(!!accountToEdit)
   const [form, setForm] = useState<FormState>({ ...initialState })
   const addAccount = useAccountStore((state) => state.addAccount)
+  const updateAccount = useAccountStore((state) => state.updateAccount)
+
+  // Pre-fill form when editing
+  useEffect(() => {
+    if (accountToEdit) {
+      setForm({
+        code: accountToEdit.code,
+        name: accountToEdit.name,
+        type: accountToEdit.type,
+        normal_balance: accountToEdit.normal_balance,
+      })
+      setIsOpen(true)
+    } else {
+      setForm({ ...initialState })
+      setIsOpen(false)
+    }
+  }, [accountToEdit])
 
   const handleSave = () => {
-    const account: Account = {
-      id: crypto.randomUUID(),
-      code: form.code,
-      name: form.name,
-      type: form.type,
-      sub_classification: 'Unspecified',
-      normal_balance: form.normal_balance,
-      is_archived: false,
-      opening_balance: 0,
+    if (accountToEdit) {
+      // Update existing account
+      updateAccount(accountToEdit.id, {
+        code: form.code,
+        name: form.name,
+        type: form.type,
+        normal_balance: form.normal_balance,
+      })
+      console.log('Account updated:', accountToEdit.id, form)
+    } else {
+      // Add new account
+      const account: Account = {
+        id: crypto.randomUUID(),
+        code: form.code,
+        name: form.name,
+        type: form.type,
+        sub_classification: 'Unspecified',
+        normal_balance: form.normal_balance,
+        is_archived: false,
+        opening_balance: 0,
+      }
+
+      addAccount(account)
+      console.log('New account created:', account)
     }
 
-    addAccount(account)
-    console.log('New account created:', account)
     setForm({ ...initialState })
     setIsOpen(false)
+    onClose?.()
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={(open) => {
+      setIsOpen(open)
+      if (!open) {
+        // Reset form when modal closes
+        setForm({ ...initialState })
+      }
+    }}>
       <DialogTrigger>
         <Button className="bg-primary text-white hover:bg-primary/80">Add Account</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add New Account</DialogTitle>
-          <DialogDescription>Enter details for the new Chart of Accounts record.</DialogDescription>
+          <DialogTitle>{accountToEdit ? 'Edit Account' : 'Add New Account'}</DialogTitle>
+          <DialogDescription>
+            {accountToEdit ? 'Update the account details.' : 'Enter details for the new Chart of Accounts record.'}
+          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 pt-2">

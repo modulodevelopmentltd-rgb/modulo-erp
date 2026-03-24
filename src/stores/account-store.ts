@@ -4,6 +4,8 @@ import type { Account } from '@/types/account'
 type AccountStoreState = {
   accounts: Account[]
   addAccount: (account: Account) => void
+  updateAccount: (id: string, updatedData: Partial<Account>) => void
+  deleteAccount: (id: string) => void
   setAccounts: (accounts: Account[]) => void
 }
 
@@ -63,5 +65,13 @@ const initialAccounts: Account[] = [
 export const useAccountStore = create<AccountStoreState>((set) => ({
   accounts: initialAccounts,
   addAccount: (account) => set((state) => ({ accounts: [...state.accounts, account] })),
+  updateAccount: (id, updatedData) => set((state) => ({
+    accounts: state.accounts.map(account =>
+      account.id === id ? { ...account, ...updatedData } : account
+    )
+  })),
+  deleteAccount: (id) => set((state) => ({
+    accounts: state.accounts.filter(account => account.id !== id)
+  })),
   setAccounts: (accounts) => set({ accounts }),
 }))

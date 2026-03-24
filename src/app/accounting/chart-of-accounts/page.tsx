@@ -1,7 +1,21 @@
+"use client"
+
+import { useState } from 'react'
 import { AccountTable } from '@/components/accounting/account-table'
 import { AddAccountModal } from '@/components/accounting/add-account-modal'
+import type { Account } from '@/types/account'
 
 export default function ChartOfAccountsPage() {
+  const [accountToEdit, setAccountToEdit] = useState<Account | undefined>(undefined)
+
+  const handleEditAccount = (account: Account) => {
+    setAccountToEdit(account)
+  }
+
+  const handleCloseModal = () => {
+    setAccountToEdit(undefined)
+  }
+
   return (
     <div className="p-8">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -10,10 +24,10 @@ export default function ChartOfAccountsPage() {
           <p className="text-sm text-slate-500">Manage your financial account list</p>
         </div>
         <div>
-          <AddAccountModal />
+          <AddAccountModal accountToEdit={accountToEdit} onClose={handleCloseModal} />
         </div>
       </div>
-      <AccountTable />
+      <AccountTable onEditAccount={handleEditAccount} />
     </div>
   )
 }
